@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Attendance Portal</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: Arial, sans-serif;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  min-height: 100vh;
+}
+header {
+  background: #1e3a8a;
+  color: white;
+  padding: 20px;
+  text-align: center;
+}
+nav {
+  background: #1e40af;
+  padding: 10px;
+  text-align: center;
+}
+nav a {
+  color: white;
+  text-decoration: none;
+  margin: 0 15px;
+  padding: 8px 15px;
+  border-radius: 5px;
+}
+nav a:hover { background: #3b82f6; }
+.container {
+  max-width: 500px;
+  margin: 30px auto;
+  background: white;
+  padding: 25px;
+  border-radius: 10px;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+}
+h2 {
+  color: #1e3a8a;
+  text-align: center;
+  margin-bottom: 20px;
+}
+input {
+  width: 100%;
+  padding: 12px;
+  margin: 8px 0;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+}
+button {
+  width: 100%;
+  padding: 12px;
+  background: #3b82f6;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  margin-top: 10px;
+  font-size: 16px;
+}
+button:hover { background: #2563eb; }
+.btn-danger { background: #ef4444; }
+.btn-danger:hover { background: #dc2626; }
+table {
+  width: 100%;
+  margin-top: 20px;
+  border-collapse: collapse;
+}
+th, td {
+  padding: 12px;
+  text-align: center;
+  border: 1px solid #ddd;
+}
+th { background: #1e3a8a; color: white; }
+.present { color: green; font-weight: bold; }
+.absent { color: red; font-weight: bold; }
+.success { color: green; margin: 10px 0; font-weight: bold; }
+.error { color: red; margin: 10px 0; font-weight: bold; }
+.warning { color: orange; margin: 10px 0; font-weight: bold; }
+.hidden { display: none; }
+.link { text-align: center; margin-top: 15px; }
+.link a { color: #3b82f6; cursor: pointer; text-decoration: underline; }
+footer {
+  background: #1e3a8a;
+  color: white;
+  text-align: center;
+  padding: 15px;
+  margin-top: 30px;
+}
+</style>
+</head>
+<body>
+<!-- Auth Section -->
+<div id="auth">
+  <header><h1>Teacher Login </h1></header>
+  <div class="container" id="signup">
+    <h2>Sign Up</h2>
+    <input type="text" id="sName" placeholder="Full Name">
+    <input type="email" id="sEmail" placeholder="Email">
+    <input type="password" id="sPass" placeholder="Password (min 6 chars)">
+    <button onclick="signup()">Sign Up</button>
+    <p id="sMsg"></p>
+    <div class="link">Have an account? <a onclick="showLogin()">Login</a></div>
+  </div>
+
+  <div class="container hidden" id="login">
+    <h2>Login</h2>
+    <input type="email" id="lEmail" placeholder="Email">
+    <input type="password" id="lPass" placeholder="Password">
+    <button onclick="login()">Login</button>
+    <p id="lMsg"></p>
+    <div class="link">No account? <a onclick="showSignup()">Sign Up</a></div>
+  </div>
+</div>
+
+<!-- Portal Section -->
+<div id="portal" class="hidden">
+  <header>
+    <h1>Attendance Portal</h1>
+    <p>Welcome, <span id="user"></span> | <a onclick="logout()" style="color:white; cursor:pointer; text-decoration:underline;">Logout</a></p>
+  </header>
+  <nav>
+    <a href="#mark">Mark Attendance</a>
+    <a href="#list">View List</a>
+  </nav>
+
+  <div class="container" id="mark">
+    <h2>Mark Attendance</h2>
+    <input type="text" id="uid" placeholder="Enter UID (e.g. UID101)">
+    <button onclick="markPresent()">Mark Present</button>
+    <button class="btn-danger" onclick="markAbsent()">Mark Absent</button>
+    <button onclick="markAllAbsent()" style="background:#f59e0b;">Mark Remaining as Absent</button>
+    <p id="msg"></p>
+  </div>
+
+  <div class="container" id="list">
+    <h2>Attendance List</h2>
+    <table>
+      <thead><tr><th>UID</th><th>Name</th><th>Status</th><th>Time</th></tr></thead>
+      <tbody id="table"></tbody>
+    </table>
+  </div>
+  <footer><p>@ 2025 Attendance Portal</p></footer>
+</div>
+
+<script>
+const students = {
+  "UID101": "Amit Kumar",
+  "UID102": "Neha Sharma",
+  "UID103": "Ravi Singh",
+  "UID104": "Priya Verma",
+  "UID105": "Rahul Mehta",
+  "UID106": "Jyoti Thakur",
+  "UID107": "Naved",
+  "UID108": "Manish Kumar","UID109": "Abhishek","UID110": "Ankit verma","UID111": "Shivani","UID112": "Anjali","UID113": "THAKUR","UID114": "Leo","UID115": "Ankit","UID116": "Khushi","UID117": "Salman",
+};
+let marked = {};
+
+// Auto login check
+if (sessionStorage.getItem('teacher')) {
+  document.getElementById('user').textContent = sessionStorage.getItem('teacher');
+  document.getElementById('auth').classList.add('hidden');
+  document.getElementById('portal').classList.remove('hidden');
+}
+
+function showLogin() {
+  document.getElementById('signup').classList.add('hidden');
+  document.getElementById('login').classList.remove('hidden');
+}
+function showSignup() {
+  document.getElementById('login').classList.add('hidden');
+  document.getElementById('signup').classList.remove('hidden');
+}
+
+function signup() {
+  const name = document.getElementById('sName').value.trim();
+  const email = document.getElementById('sEmail').value.trim();
+  const pass = document.getElementById('sPass').value;
+  const msg = document.getElementById('sMsg');
+
+  if (!name || !email || !pass) {
+    msg.textContent = "⚠️ Fill all fields!";
+    msg.className = "warning";
+    return;
+  }
+  if (pass.length < 6) {
+    msg.textContent = "⚠️ Password must be at least 6 characters!";
+    msg.className = "warning";
+    return;
+  }
+
+  let teachers = JSON.parse(localStorage.getItem('teachers') || '{}');
+  if (teachers[email]) {
+    msg.textContent = "⚠️ Email already registered!";
+    msg.className = "warning";
+    return;
+  }
+
+  teachers[email] = { name, pass };
+  localStorage.setItem('teachers', JSON.stringify(teachers));
+  msg.textContent = "✅ Success! Please login.";
+  msg.className = "success";
+  setTimeout(showLogin, 1500);
+}
+
+function login() {
+  const email = document.getElementById('lEmail').value.trim();
+  const pass = document.getElementById('lPass').value;
+  const msg = document.getElementById('lMsg');
+
+  if (!email || !pass) {
+    msg.textContent = "⚠️ Fill all fields!";
+    msg.className = "warning";
+    return;
+  }
+
+  let teachers = JSON.parse(localStorage.getItem('teachers') || '{}');
+  if (!teachers[email]) {
+    msg.textContent = "❌ Email not found! Sign up first.";
+    msg.className = "error";
+    return;
+  }
+
+  if (teachers[email].pass !== pass) {
+    msg.textContent = "❌ Wrong password!";
+    msg.className = "error";
+    return;
+  }
+
+  sessionStorage.setItem('teacher', teachers[email].name);
+  document.getElementById('user').textContent = teachers[email].name;
+  document.getElementById('auth').classList.add('hidden');
+  document.getElementById('portal').classList.remove('hidden');
+}
+
+function logout() {
+  sessionStorage.removeItem('teacher');
+  location.reload();
+}
+
+function markPresent() {
+  markAttendance('Present');
+}
+function markAbsent() {
+  markAttendance('Absent');
+}
+
+function markAttendance(status) {
+  const uid = document.getElementById('uid').value.trim().toUpperCase();
+  const msg = document.getElementById('msg');
+  if (!uid) {
+    msg.textContent = "⚠️ Enter UID!";
+    msg.className = "warning";
+    return;
+  }
+  if (!students[uid]) {
+    msg.textContent = "❌ Invalid UID!";
+    msg.className = "error";
+    document.getElementById('uid').value = "";
+    return;
+  }
+  if (marked[uid]) {
+    msg.textContent = `⚠️ ${students[uid]} already marked as ${marked[uid].status} at ${marked[uid].time}`;
+    msg.className = "warning";
+    document.getElementById('uid').value = "";
+    return;
+  }
+
+  const time = new Date().toLocaleTimeString();
+  const statusClass = status === 'Present' ? 'present' : 'absent';
+  const row = `<tr><td>${uid}</td><td>${students[uid]}</td><td class="${statusClass}">${status}</td><td>${time}</td></tr>`;
+  document.getElementById('table').innerHTML += row;
+
+  marked[uid] = { status, time };
+  msg.textContent = `✅ ${students[uid]} marked ${status} at ${time}`;
+  msg.className = "success";
+  document.getElementById('uid').value = "";
+}
+
+function markAllAbsent() {
+  const msg = document.getElementById('msg');
+  const time = new Date().toLocaleTimeString();
+  let count = 0;
+  for (let uid in students) {
+    if (!marked[uid]) {
+      const row = `<tr><td>${uid}</td><td>${students[uid]}</td><td class="absent">Absent</td><td>${time}</td></tr>`;
+      document.getElementById('table').innerHTML += row;
+      marked[uid] = { status: 'Absent', time };
+      count++;
+    }
+  }
+  if (count > 0) {
+    msg.textContent = `✅ ${count} students marked absent`;
+    msg.className = "success";
+  } else {
+    msg.textContent = "⚠️ All students already marked!";
+    msg.className = "warning";
+  }
+}
+
+document.getElementById('uid').addEventListener('keypress', e => {
+  if (e.key === 'Enter') markPresent();
+});
+</script>
+</body>
+</html>
